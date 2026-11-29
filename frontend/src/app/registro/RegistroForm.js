@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { CAMPOS } from "./campos";
 import styles from "./registro.module.css";
 
 const VALORES_INICIALES = Object.fromEntries(CAMPOS.map((c) => [c.name, ""]));
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 function validarCampo(campo, valor) {
   if (campo.required && !valor.trim()) return "Este campo es obligatorio.";
@@ -17,9 +18,7 @@ export default function RegistroForm() {
   const [valores, setValores] = useState(VALORES_INICIALES);
   const [errores, setErrores] = useState({});
   const [fase, setFase] = useState("formulario"); // formulario | cargando | exito
-  const temporizador = useRef(null);
-
-  useEffect(() => () => clearTimeout(temporizador.current), []);
+  const [errorEnvio, setErrorEnvio] = useState("");
 
   useEffect(() => {
     if (fase !== "exito") return;
@@ -32,6 +31,7 @@ export default function RegistroForm() {
     const { name, value } = e.target;
     setValores((v) => ({ ...v, [name]: value }));
     if (errores[name]) setErrores((er) => ({ ...er, [name]: "" }));
+    if (errorEnvio) setErrorEnvio("");
   }
 
   function alSalir(campo) {
@@ -41,7 +41,7 @@ export default function RegistroForm() {
     }));
   }
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault();
     const nuevos = {};
     for (const campo of CAMPOS) {
@@ -56,15 +56,44 @@ export default function RegistroForm() {
       return;
     }
 
-    // Botón aún no conectado al backend: solo simula la carga.
+    setErrorEnvio("");
     setFase("cargando");
-    temporizador.current = setTimeout(() => setFase("exito"), 2000);
+
+    try {
+      const respuesta = await fetch(`${API_URL}/api/preinscripcion`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(valores),
+      });
+      const cuerpo = await respuesta.json().catch(() => ({}));
+
+      if (!respuesta.ok) {
+        if (cuerpo.errores) {
+          setErrores((actuales) => ({ ...actuales, ...cuerpo.errores }));
+          const primeroServidor = Object.keys(cuerpo.errores)[0];
+          if (primeroServidor) {
+            document.getElementById(primeroServidor)?.focus();
+          }
+        }
+        throw new Error(
+          cuerpo.mensaje || "No se pudo registrar tu pre-inscripción."
+        );
+      }
+
+      setFase("exito");
+    } catch (error) {
+      setFase("formulario");
+      setErrorEnvio(
+        error.message || "No se pudo conectar con el servidor. Inténtalo de nuevo."
+      );
+    }
   }
 
   function cerrar() {
     setFase("formulario");
     setValores(VALORES_INICIALES);
     setErrores({});
+    setErrorEnvio("");
   }
 
   return (
@@ -159,7 +188,17 @@ export default function RegistroForm() {
                 );
               })}
 
-              <button type="submit" className={styles.boton}>
+              {errorEnvio && (
+                <p className={styles.errorGeneral} role="alert">
+                  {errorEnvio}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className={styles.boton}
+                disabled={fase === "cargando"}
+              >
                 Inscribirse
               </button>
             </form>
