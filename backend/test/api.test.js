@@ -98,3 +98,38 @@ test('POST /api/preinscripcion rechaza datos inválidos con 400', async () => {
     assert.ok(cuerpo.errores.correo);
   });
 });
+
+test('GET /api/preinscripcion/nombres devuelve los nombres registrados', async () => {
+  await conServidor(async (url) => {
+    await fetch(
+      `${url}/api/preinscripcion`,
+      opciones(
+        datos({
+          cuenta: '20211004600',
+          correo: 'primero@unah.hn',
+          nombre: 'Primero Tombola',
+        })
+      )
+    );
+    await fetch(
+      `${url}/api/preinscripcion`,
+      opciones(
+        datos({
+          cuenta: '20211004601',
+          correo: 'segundo@unah.hn',
+          nombre: 'Segundo Tombola',
+        })
+      )
+    );
+
+    for (const ruta of ['/api/preinscripcion/nombres', '/api/nombres']) {
+      const respuesta = await fetch(`${url}${ruta}`);
+      assert.equal(respuesta.status, 200);
+      const cuerpo = await respuesta.json();
+      assert.equal(cuerpo.ok, true);
+      assert.equal(cuerpo.total, cuerpo.nombres.length);
+      assert.ok(cuerpo.nombres.includes('Primero Tombola'));
+      assert.ok(cuerpo.nombres.includes('Segundo Tombola'));
+    }
+  });
+});

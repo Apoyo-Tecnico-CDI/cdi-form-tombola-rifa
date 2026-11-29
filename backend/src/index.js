@@ -1,7 +1,10 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const { registrarPreinscripcion } = require('./preinscripcion');
+const {
+  registrarPreinscripcion,
+  obtenerNombres,
+} = require('./preinscripcion');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -40,8 +43,23 @@ function manejarPreinscripcion(req, res) {
   }
 }
 
+function manejarNombres(req, res) {
+  try {
+    const nombres = obtenerNombres();
+    return res.json({ ok: true, total: nombres.length, nombres });
+  } catch (error) {
+    console.error('Error al extraer nombres de pre-inscripción:', error);
+    return res.status(500).json({
+      ok: false,
+      mensaje: 'No se pudieron extraer los nombres. Inténtalo de nuevo.',
+    });
+  }
+}
+
 app.post('/api/preinscripcion', manejarPreinscripcion);
 app.post('/api/registro', manejarPreinscripcion);
+app.get('/api/preinscripcion/nombres', manejarNombres);
+app.get('/api/nombres', manejarNombres);
 
 if (require.main === module) {
   app.listen(PORT, () => {

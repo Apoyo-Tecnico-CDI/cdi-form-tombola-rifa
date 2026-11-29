@@ -180,8 +180,30 @@ function registrarPreinscripcion(datos, archivo = ARCHIVO_POR_DEFECTO) {
   return { ...valores, fecha_registro: fechaRegistro };
 }
 
+function obtenerNombres(archivo = ARCHIVO_POR_DEFECTO) {
+  if (!fs.existsSync(archivo)) return [];
+
+  const contenido = fs.readFileSync(archivo, 'utf8').replace(/^\uFEFF/, '');
+  const lineas = contenido.split(/\r?\n/).filter((linea) => linea.trim() !== '');
+  if (lineas.length === 0) return [];
+
+  const primeraLinea = parsearLineaCSV(lineas[0]).map((campo) =>
+    normalizar(campo).toLowerCase()
+  );
+  const tieneCabecera = primeraLinea.includes('nombre');
+  const indiceNombre = tieneCabecera
+    ? indiceDe(primeraLinea, 'nombre', 0)
+    : 0;
+  const filas = tieneCabecera ? lineas.slice(1) : lineas;
+
+  return filas
+    .map((linea) => normalizar(parsearLineaCSV(linea)[indiceNombre]))
+    .filter(Boolean);
+}
+
 module.exports = {
   registrarPreinscripcion,
+  obtenerNombres,
   validar,
   ARCHIVO_POR_DEFECTO,
   CABECERA,
