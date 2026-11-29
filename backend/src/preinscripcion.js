@@ -201,10 +201,61 @@ function obtenerNombres(archivo = ARCHIVO_POR_DEFECTO) {
     .filter(Boolean);
 }
 
+async function registrarPreinscripcionDB(datos, pool = require('./db')) {
+  const { errores, valores } = validar(datos);
+  if (Object.keys(errores).length > 0) {
+    throw errorCon(
+      'VALIDACION',
+      'Los datos del formulario no son válidos.',
+      errores
+    );
+  }
+
+  const fechaRegistro = new Date().toISOString();
+
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO preinscripciones
+        (nombre, cuenta, anio, telefono, correo, interes, fecha_registro)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING nombre, cuenta, anio, telefono, correo, interes, fecha_registro`,
+      [
+        valores.nombre,
+        valores.cuenta,
+        valores.anio,
+        valores.telefono,
+        valores.correo,
+        valores.interes,
+        fechaRegistro,
+      ]
+    );
+    return rows[0];
+  } catch (error) {
+    // 23505 = violación de UNIQUE (cuenta o correo repetidos).
+    if (error.code === '23505') {
+      throw errorCon(
+        'DUPLICADO',
+        'Ya existe una pre-inscripción con ese número de cuenta o correo institucional.'
+      );
+    }
+    throw error;
+  }
+}
+
+async function obtenerNombresDB(pool = require('./db')) {
+  const { rows } = await pool.query(
+    'SELECT nombre FROM preinscripciones ORDER BY fecha_registro, id'
+  );
+  return rows.map((fila) => fila.nombre);
+}
+
 module.exports = {
   registrarPreinscripcion,
+  registrarPreinscripcionDB,
   obtenerNombres,
+  obtenerNombresDB,
   validar,
+  escaparCSV,
   ARCHIVO_POR_DEFECTO,
   CABECERA,
 };
