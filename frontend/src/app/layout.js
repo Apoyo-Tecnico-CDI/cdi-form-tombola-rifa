@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "CDI | Centro de Desarrollo e Innovación",
+  title: "CDI | Club de Desarrollo e Innovación",
   description: "CDI, UNAH Campus Comayagua",
 };
 

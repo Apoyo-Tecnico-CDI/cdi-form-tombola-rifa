@@ -110,7 +110,7 @@ export default function RegistroForm() {
         <div>
           <p className={styles.siglas}>CDI</p>
           <p className={styles.subtitulo}>
-            Centro de Desarrollo e Innovación · UNAH Campus Comayagua
+            Club de Desarrollo e Innovación · UNAH Campus Comayagua
           </p>
         </div>
       </header>
